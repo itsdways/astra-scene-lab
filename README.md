@@ -93,3 +93,7 @@ Reference workflow: [Building games with Astra](https://developers.openai.com/bl
 - Zero external image, font, animation, music or sound-asset downloads at runtime. Three.js is the only runtime package; Vite and Playwright Core are development dependencies.
 
 MIT — original demo source and art. Third-party dependencies retain their respective licenses. No affiliation with OpenAI.
+
+## More creative tools
+
+See [the creative development toolchain](CREATIVE-TOOLCHAIN.md) for original companion projects and established third-party resources across 3D, sound, video, and release checks.
