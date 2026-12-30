@@ -1,0 +1,63 @@
+import {chromium} from 'playwright-core';
+import {spawn} from 'node:child_process';
+import {existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+import {setTimeout as sleep} from 'node:timers/promises';
+const executablePath=process.env.CHROME_PATH || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium'].find(existsSync);
+if(!executablePath)throw Error('Set CHROME_PATH to an installed Chromium-family browser');
+const dir=mkdtempSync(join(tmpdir(),'scene-lab-test-')),port=process.env.TEST_PORT||'4187';
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port',port,'--strictPort'],{stdio:'ignore'});
+let browser;
+try{
+ const url='http://127.0.0.1:'+port;
+ for(let i=0;i<60;i++){
+  try{if((await fetch(url)).ok)break;}catch{}
+  if(server.exitCode!==null)throw Error('Preview server exited');
+  await sleep(150);
+ }
+ browser=await chromium.launch({executablePath,headless:true,args:process.env.SOFTWARE_GPU==='1'?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]});
+ const page=await browser.newPage({viewport:process.env.SCREENSHOT_PATH?{width:1366,height:1000}:{width:1000,height:800},acceptDownloads:true});
+ page.setDefaultTimeout(60000);const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+ await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});console.log('Loaded preview HTML');await page.waitForFunction(()=>Number(document.querySelector('#render').dataset.frame)>3,{},{timeout:60000});console.log('WebGL frames visible');
+ let stage=page.locator('#render');
+ const capture=async()=>{const box=await stage.boundingBox(); if(!box)throw Error('Scene canvas missing');return page.screenshot({clip:box,timeout:60000});};
+ assert.equal(await page.locator('canvas').count(),1);
+ await page.getByRole('button',{name:'Walk',exact:true}).click();
+ await page.waitForFunction(()=>Math.abs(Number(document.querySelector('#render').dataset.pose))>.2);
+ const before=await stage.getAttribute('data-pose');
+ await page.waitForFunction(old=>Math.abs(Number(document.querySelector('#render').dataset.pose)-Number(old))>.25,before);
+ const walkFrame=await capture();
+ await page.getByRole('button',{name:'Wave',exact:true}).click();
+ await page.waitForFunction(()=>Number(document.querySelector('#render').dataset.rightRaise)>1);
+ const waveFrame=await capture();
+ assert.notDeepEqual(walkFrame,waveFrame);console.log('Walk/wave renders differ');
+ await page.getByRole('button',{name:'Pause motion',exact:true}).click();
+ const t=await stage.getAttribute('data-time');
+ await page.waitForTimeout(150);assert.equal(await stage.getAttribute('data-time'),t);
+ await page.getByRole('button',{name:'Metal',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#render').dataset.material==='1');
+ const metal=await capture();assert.notDeepEqual(waveFrame,metal);
+ await page.getByRole('button',{name:'Stone',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#render').dataset.material==='2');
+ const stone=await capture();assert.notDeepEqual(metal,stone);console.log('Material render changed');
+ await page.locator('#height').fill('1.25');
+ console.log('Testing JSON export');const [rigDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#exportRig').click()]);await rigDownload.saveAs(join(dir,'rig.json'));
+ const rig=JSON.parse(readFileSync(join(dir,'rig.json'),'utf8'));assert.equal(rig.rig.height,1.25);
+ await page.getByRole('button',{name:'Reset rig'}).click();
+ assert.equal(await page.locator('#height').inputValue(),'1');
+ console.log('Testing SVG export');const [icon]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download camera icon',exact:true}).click()]);await icon.saveAs(join(dir,'camera.svg'));assert.match(readFileSync(join(dir,'camera.svg'),'utf8'),/<svg[^>]*viewBox="0 0 24 24"/);
+ await page.getByRole('button',{name:'Resume motion',exact:true}).click();
+ await page.getByRole('button',{name:'Idle',exact:true}).click();
+ await page.getByRole('button',{name:'Water',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#render').dataset.material==='0'&&Number(document.querySelector('#render').dataset.rightRaise)<.1);
+ await page.evaluate(()=>window.scrollTo(0,0));
+ if(process.env.SCREENSHOT_PATH)await page.screenshot({path:process.env.SCREENSHOT_PATH,fullPage:true});
+ assert.deepEqual(errors,[]);
+ console.log('PASS: actual Chromium WebGL render, motion changes, pause/resume, shader pixels, config export, icon export, no page/console errors.');
+ await page.setViewportSize({width:390,height:844});
+ await page.waitForFunction(()=>document.documentElement.scrollWidth<=window.innerWidth);
+ assert.ok(await page.locator('canvas').isVisible());
+ console.log('PASS: 390px emulated viewport has no horizontal overflow.');
+}finally{if(browser)await browser.close();server.kill();rmSync(dir,{recursive:true,force:true});}

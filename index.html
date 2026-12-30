@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111b22"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 48 48%27%3E%3Crect width=%2748%27 height=%2748%27 rx=%2710%27 fill=%27%2340d7cb%27/%3E%3Cpath d=%27M33 14H20a7 7 0 0 0 0 14h8a4 4 0 0 1 0 8H15%27 fill=%27none%27 stroke=%27%23142525%27 stroke-width=%275%27 stroke-linecap=%27round%27/%3E%3C/svg%3E"><title>Scene Lab — Creative components for browser games</title></head>
+<body>
+<header><div class="wordmark"><span class="mark">S.</span><span>SCENE LAB<span class="wordline">Asset experiments / 001</span></span></div><span class="badge">LIVE WEBGL</span><a href="#icons">Icon library ↓</a></header>
+<main>
+  <section class="intro"><div><p class="eyebrow">01 — Character & material workshop</p><h1>Build the parts.<br><span>Then make them yours.</span></h1></div><p>Editable procedural assets, not a prompt collection. A small Three.js test scene for composing and inspecting original game components.</p></section>
+  <section class="workbench" aria-label="3D workbench">
+    <div class="stage" id="stage">
+      <div class="stage-label"><span class="dot"></span><span>PREVIEW / SCOUT 01</span></div>
+      <div id="render" role="img" aria-label="Animated stylized explorer robot and material test sphere"></div>
+      <div class="stage-footer"><div id="status" role="status">Starting renderer…</div><span>Drag to orbit · Scroll to zoom</span></div>
+    </div>
+    <aside class="panel">
+      <section><p class="eyebrow">Character</p><h2>Scout / 01</h2><p class="note">Rigid-part rig with named joints.</p>
+      <div class="modes" id="motions"><button type="button" data-motion="idle" aria-pressed="true">Idle</button><button type="button" data-motion="walk" aria-pressed="false">Walk</button><button type="button" data-motion="wave" aria-pressed="false">Wave</button></div>
+      <label>Height <output id="heightValue">1.00</output><input id="height" type="range" min=".75" max="1.35" step=".01" value="1"></label>
+      <label>Shoulders <output id="shouldersValue">1.00</output><input id="shoulders" type="range" min=".75" max="1.35" step=".01" value="1"></label>
+      <label>Limb length <output id="limbLengthValue">1.00</output><input id="limbLength" type="range" min=".8" max="1.28" step=".01" value="1"></label>
+      <label class="color-label">Accent color <input id="accent" type="color" value="#40d7cb"></label>
+      <div class="actions"><button id="pause" type="button">Pause motion</button><button id="reset" type="button">Reset rig</button></div>
+      <button class="export" id="exportRig" type="button">Download settings <span>JSON ↗</span></button></section>
+      <section class="material-panel"><p class="eyebrow">Material swatch</p><h2>Procedural GLSL</h2><p class="note">Compare three artistic surface patterns on a lit sphere. Not a physically calibrated PBR material.</p>
+      <div class="modes materials"><button type="button" data-material="Water" aria-pressed="true">Water</button><button type="button" data-material="Etched metal" aria-pressed="false">Metal</button><button type="button" data-material="Strata" aria-pressed="false">Stone</button></div>
+      <label>Pattern scale <output id="scaleValue">4.5</output><input id="scale" type="range" min="1" max="12" step=".1" value="4.5"></label></section>
+    </aside>
+  </section>
+  <section id="icons" class="icon-section"><div><p class="eyebrow">02 — Interface components</p><h2>One icon grid. Twelve starting points.</h2><p>Original SVG paths, consistent rounded 24px grid. Click an icon to save the individual vector. Change the palette in the exported SVG or pass a color to <code>iconSvg()</code>.</p></div><div id="iconGrid" class="icon-grid"></div></section>
+</main>
+<footer>Scene Lab · An independent community project, not an official OpenAI product.<span>Original demo assets · MIT</span></footer>
+<script type="module" src="/src/main.js"></script>
+</body></html>
